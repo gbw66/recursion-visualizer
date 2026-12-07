@@ -69,7 +69,7 @@
         'Authorization': 'Bearer ' + cfg.key
       },
       body: JSON.stringify({
-        model: cfg.model || 'gpt-4o-mini',
+        model: cfg.model || 'deepseek-v4-flash',
         messages: [
           { role: 'system', content: buildSystemPrompt() },
           { role: 'user', content: String(prompt || '').slice(0, 2000) }
