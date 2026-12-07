@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>算法可视化实验室 · Algorithm Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">R</div>
+      <div>
+        <h1>算法可视化实验室</h1>
+        <p>不止递归：任意算法函数，一帧一帧展开给你看</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge">v0.2 · 通用算法</span>
+      <span class="kbd-hint">空格 播放/暂停　← → 单步</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- ============ 左栏：配置 ============ -->
+    <aside class="col left-col">
+      <section class="card collapse-card open">
+        <button class="section-head" type="button">
+          <span class="section-title"><b>①</b> 选择算法</span>
+          <span class="chevron">⌄</span>
+        </button>
+        <div class="section-body">
+          <div id="algoList" class="algo-list"></div>
+        </div>
+      </section>
+
+      <section class="card collapse-card">
+        <button class="section-head" type="button">
+          <span class="section-title"><b>②</b> <span id="inputTitle">输入二叉树</span></span>
+          <span class="chevron">⌄</span>
+        </button>
+        <div class="section-body">
+          <div id="rowTree" class="input-row">
+            <p class="hint">层序输入，用 <code>NULL</code> 表示空节点</p>
+            <textarea id="treeInput" spellcheck="false" rows="3">3,9,20,null,null,15,7</textarea>
+          </div>
+          <div id="rowN" class="input-row hidden">
+            <p class="hint">输入一个整数 n</p>
+            <input id="nInput" type="text" value="5" spellcheck="false">
+          </div>
+          <div id="rowArray" class="input-row hidden">
+            <p class="hint">输入整数数组，逗号分隔（二分查找需有序）</p>
+            <textarea id="arrInput" spellcheck="false" rows="2">1,3,5,7,9,11,13</textarea>
+          </div>
+          <div id="rowCustom" class="input-row hidden">
+            <p class="hint">粘贴一个 JavaScript 函数（可递归）</p>
+            <textarea id="customCodeInput" spellcheck="false" rows="8">function fib(n) {
+  if (n <= 1) return n;
+  return fib(n - 1) + fib(n - 2);
+}</textarea>
+            <div class="target-row">
+              <label for="customArgsInput">实参</label>
+              <input id="customArgsInput" type="text" value="5" spellcheck="false">
+            </div>
+          </div>
+          <div id="targetRow" class="target-row hidden">
+            <label for="targetInput">查找目标</label>
+            <input id="targetInput" type="text" value="7" spellcheck="false">
+          </div>
+          <button id="buildBtn" class="primary-btn">生成动画</button>
+          <div id="presetRow" class="presets">
+            <button class="preset" data-tree="1,2,3,4,5,6,7">满二叉树</button>
+            <button class="preset" data-tree="5,3,8,null,4,7,null,null,null,null,null,6">斜树</button>
+            <button class="preset" data-tree="1,null,2,null,3,null,4">链状树</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card collapse-card code-card">
+        <button class="section-head" type="button">
+          <span class="section-title"><b>③</b> 源代码 <span id="codeLang" class="lang-badge">C</span></span>
+          <span class="chevron">⌄</span>
+        </button>
+        <div class="section-body">
+          <div id="codeBlock" class="code-block"></div>
+        </div>
+      </section>
+
+      <section class="card collapse-card ai-card">
+        <button class="section-head" type="button">
+          <span class="section-title"><b>④</b> 描述生成 <span id="aiModeBadge" class="lang-badge">本地</span></span>
+          <span class="chevron">⌄</span>
+        </button>
+        <div class="section-body">
+          <p class="hint">用一句话描述算法，生成 C 代码和动画</p>
+          <textarea id="aiPrompt" spellcheck="false" rows="4" placeholder="例如：用递归求二叉树的最大深度，空节点深度为 0">用递归求二叉树的最大深度，空节点深度为 0</textarea>
+          <button id="aiGenerateBtn" class="primary-btn">✦ 生成代码和动画</button>
+          <div id="aiStatus" class="ai-status">准备就绪（本地规则模式，无需联网）</div>
+          <details class="ai-config">
+            <summary>配置自己的模型接口（可选）</summary>
+            <p class="hint">OpenAI 兼容接口，密钥只保存在本机浏览器</p>
+            <input id="aiEndpoint" type="text" placeholder="https://api.example.com/v1">
+            <input id="aiKey" type="password" placeholder="API Key">
+            <input id="aiModel" type="text" placeholder="模型名，如 gpt-4o-mini">
+            <button id="aiSaveCfg" class="mini-btn">保存配置</button>
+          </details>
+        </div>
+      </section>
+    </aside>
+    <div class="col-resizer" id="leftResizer" title="拖拽调整左右宽度 · 双击重置"></div>
+
+    <!-- ============ 中栏：视图 ============ -->
+    <main class="col center-col">
+      <section id="treeCard" class="card view-card">
+        <div class="card-head">
+          <div style="display:flex;align-items:center;gap:10px">
+            <h2 id="modelTitle" class="card-title" style="margin-bottom:8px">二叉树</h2>
+            <button id="treeExpandBtn" class="mini-btn" title="放大/还原数据视图">⤢ 放大</button>
+          </div>
+          <span id="modelLegend" class="legend">
+            <i class="dot dot-cur"></i>当前　<i class="dot dot-active"></i>调用栈中　<i class="dot dot-done"></i>已返回
+          </span>
+        </div>
+        <div id="treeView" class="canvas tree-canvas"></div>
+      </section>
+
+      <div class="row-resizer" id="rowResizer" title="拖拽调整上下高度 · 双击重置"></div>
+
+      <section class="card view-card call-card">
+        <div class="card-head">
+          <h2 class="card-title">递归调用树</h2>
+          <span class="hint">柱子是每次函数调用，线段表示谁调用了谁；返回值会写在框里</span>
+        </div>
+        <div id="callView" class="canvas call-canvas"></div>
+      </section>
+    </main>
+
+    <div class="col-resizer" id="rightResizer" title="拖拽调整左右宽度 · 双击重置"></div>
+
+    <!-- ============ 右栏：状态 ============ -->
+    <aside class="col right-col">
+      <section class="card explain-card">
+        <h2 class="card-title">当前这一步在做什么</h2>
+        <div id="stepBadge" class="step-badge">第 1 / 1 步</div>
+        <p id="explainText" class="explain-text">点击「生成动画」开始。</p>
+        <div id="kindBadge" class="kind-badge">准备就绪</div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">调用栈</h2>
+        <div id="stackView" class="stack-view"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">本层变量</h2>
+        <div id="varsView" class="kv-view"></div>
+        <h2 class="card-title mt">输出序列</h2>
+        <div id="outputView" class="output-view">—</div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- ============ 底部：播放控制 ============ -->
+  <footer class="controlbar">
+    <div class="controls-left">
+      <button id="resetBtn" class="ctrl" title="回到开头">⏮</button>
+      <button id="prevBtn" class="ctrl" title="上一步 (←)">◀</button>
+      <button id="playBtn" class="ctrl ctrl-play" title="播放/暂停 (空格)">▶</button>
+      <button id="nextBtn" class="ctrl" title="下一步 (→)">▶</button>
+      <button id="replayBtn" class="ctrl" title="从头重播">↻ 重播</button>
+    </div>
+    <div class="progress-wrap">
+      <input id="progress" type="range" min="0" max="1" value="0" step="1">
+      <span id="progressText" class="progress-text">0 / 0</span>
+    </div>
+    <div class="controls-right">
+      <label for="speed">速度</label>
+      <select id="speed">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+    </div>
+  </footer>
+
+  <script src="engine.js"></script>
+  <script src="ai-engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
